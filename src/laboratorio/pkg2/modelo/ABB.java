@@ -58,38 +58,118 @@ public class ABB {
         return nodo;
     }
 
+    private int getAlturaNodo(Nodo n) {
+        if (n == null) {
+            return 0;
+        }
+        return n.getAltura();
+    }
+
+    private int getBalance(Nodo n) {
+        if (n == null) {
+            return 0;
+        }
+        return getAlturaNodo(n.getIzquierda()) - getAlturaNodo(n.getDerecha());
+    }
+
+    private Nodo rotacionDerecha(Nodo y) {
+        Nodo x = y.getIzquierda();
+        Nodo T2 = x.getDerecha();
+
+        // Perform rotation
+        x.setDerecha(y);
+        y.setIzquierda(T2);
+
+        // Update parents
+        x.setPadre(y.getPadre());
+        y.setPadre(x);
+        if (T2 != null) {
+            T2.setPadre(y);
+        }
+
+        // Update heights
+        y.setAltura(Math.max(getAlturaNodo(y.getIzquierda()), getAlturaNodo(y.getDerecha())) + 1);
+        x.setAltura(Math.max(getAlturaNodo(x.getIzquierda()), getAlturaNodo(x.getDerecha())) + 1);
+
+        // Return new root
+        return x;
+    }
+
+    private Nodo rotacionIzquierda(Nodo x) {
+        Nodo y = x.getDerecha();
+        Nodo T2 = y.getIzquierda();
+
+        // Perform rotation
+        y.setIzquierda(x);
+        x.setDerecha(T2);
+
+        // Update parents
+        y.setPadre(x.getPadre());
+        x.setPadre(y);
+        if (T2 != null) {
+            T2.setPadre(x);
+        }
+
+        // Update heights
+        x.setAltura(Math.max(getAlturaNodo(x.getIzquierda()), getAlturaNodo(x.getDerecha())) + 1);
+        y.setAltura(Math.max(getAlturaNodo(y.getIzquierda()), getAlturaNodo(y.getDerecha())) + 1);
+
+        // Return new root
+        return y;
+    }
+
     public void añadir(int valor) {
-        Nodo nodo = new Nodo(valor);
-        Nodo nodo2 = null;
-        Nodo temporal = this.raiz;
+        this.raiz = añadirRecursivo(this.raiz, valor, null);
+    }
 
-        //Se hace una busqueda desde la raiz,
-        //para encontrar el lugar del nuevo nodo
-        while (temporal != null) {
-
-            nodo2 = temporal;
-
-            if (valor <= temporal.getValor()) {
-
-                temporal = temporal.getIzquierda();
-            } else {
-
-                temporal = temporal.getDerecha();
-            }
+    private Nodo añadirRecursivo(Nodo nodo, int valor, Nodo padre) {
+        /* 1. Perform the normal BST insertion */
+        if (nodo == null) {
+            Nodo nuevo = new Nodo(valor);
+            nuevo.setPadre(padre);
+            return nuevo;
         }
-//se asigna el padre del nuevo nodo
-        nodo.setPadre(nodo2);
 
-        if (this.raiz == null) {
-//si es el primero se asigna como raiz
-            this.raiz = nodo;
-        } else if (nodo.getValor() <= nodo2.getValor()) {
-//sino se valida si es menor al nodo padre para ponerlo a la izquierda
-            nodo2.setIzquierda(nodo);
-        } else {
-//sino entonces es mayor y se pone a la derecha
-            nodo2.setDerecha(nodo);
+        if (valor < nodo.getValor()) {
+            nodo.setIzquierda(añadirRecursivo(nodo.getIzquierda(), valor, nodo));
+        } else if (valor > nodo.getValor()) {
+            nodo.setDerecha(añadirRecursivo(nodo.getDerecha(), valor, nodo));
+        } else { // Equal keys are not allowed in BST
+            return nodo;
         }
+
+        /* 2. Update height of this ancestor node */
+        nodo.setAltura(1 + Math.max(getAlturaNodo(nodo.getIzquierda()), getAlturaNodo(nodo.getDerecha())));
+
+        /* 3. Get the balance factor of this ancestor node to check whether this node became unbalanced */
+        int balance = getBalance(nodo);
+
+        // If this node becomes unbalanced, then there are 4 cases
+
+        // Left Left Case
+        if (balance > 1 && valor < nodo.getIzquierda().getValor()) {
+            return rotacionDerecha(nodo);
+        }
+
+        // Right Right Case
+        if (balance < -1 && valor > nodo.getDerecha().getValor()) {
+            return rotacionIzquierda(nodo);
+        }
+
+        // Left Right Case
+        if (balance > 1 && valor > nodo.getIzquierda().getValor()) {
+            nodo.setIzquierda(rotacionIzquierda(nodo.getIzquierda()));
+            return rotacionDerecha(nodo);
+        }
+
+        // Right Left Case
+        if (balance < -1 && valor < nodo.getDerecha().getValor()) {
+            nodo.setDerecha(rotacionDerecha(nodo.getDerecha()));
+            return rotacionIzquierda(nodo);
+        }
+
+        /* return the (unchanged) node pointer */
+        return nodo;
     }
 
     public void inorden(Nodo nodo) {
@@ -158,34 +238,100 @@ public class ABB {
         }
     }
 
-    public void eliminar(int buscar) throws Exception {
+    public void eliminar(int valor) throws Exception {
+        this.raiz = eliminarRecursivo(this.raiz, valor);
+    }
 
-        Nodo borrar = buscar(buscar);
+    private Nodo eliminarRecursivo(Nodo root, int valor) throws Exception {
+        // STEP 1: PERFORM STANDARD BST DELETE
+        if (root == null) {
+            throw new Exception("No existe el nodo");
+        }
 
-        if (borrar.getIzquierda() == null) {
-            //si tiene hijos a la izquierda se reemplaza al otro lado
-            reemplazar(borrar, borrar.getDerecha());
-        } else if (borrar.getDerecha() == null) {
-            //si tiene hijos a la derecha se reemplaza al otro lado
-            reemplazar(borrar, borrar.getIzquierda());
-        } else {
+        // If the value to be deleted is smaller than
+        // the root's value, then it lies in left subtree
+        if (valor < root.getValor()) {
+            root.setIzquierda(eliminarRecursivo(root.getIzquierda(), valor));
+        }
+        // If the value to be deleted is greater than the
+        // root's value, then it lies in right subtree
+        else if (valor > root.getValor()) {
+            root.setDerecha(eliminarRecursivo(root.getDerecha(), valor));
+        }
+        // if value is same as root's value, then this is the node
+        // to be deleted
+        else {
+            // node with only one child or no child
+            if ((root.getIzquierda() == null) || (root.getDerecha() == null)) {
+                Nodo temp = null;
+                if (temp == root.getIzquierda()) {
+                    temp = root.getDerecha();
+                } else {
+                    temp = root.getIzquierda();
+                }
 
-            //se busca el nodo anterior y se cambia el valor
-            Nodo anterior = nodoAnterior(borrar);
-            int temporal = borrar.getValor();
-            borrar.setValor(anterior.getValor());
-            anterior.setValor(temporal);
-
-            //se obtiene el hijo del nodo anterior, para arreglar los punteros
-            Nodo hijo = anterior.getIzquierda();
-            if (anterior.getPadre().getIzquierda() == anterior) {
-
-                anterior.getPadre().setIzquierda(hijo);
+                // No child case
+                if (temp == null) {
+                    temp = root;
+                    root = null;
+                } else { // One child case
+                    // update parent of the child before replacing
+                    temp.setPadre(root.getPadre());
+                    root = temp; // Copy the contents of the non-empty child
+                }
             } else {
+                // node with two children: Get the inorder
+                // predecessor (largest in the left subtree)
+                // (using nodeAnterior logic equivalently)
+                Nodo temp = root.getIzquierda();
+                while (temp.getDerecha() != null) {
+                    temp = temp.getDerecha();
+                }
 
-                anterior.getPadre().setDerecha(hijo);
+                // Copy the inorder predecessor's data to this node
+                root.setValor(temp.getValor());
+
+                // Delete the inorder predecessor
+                root.setIzquierda(eliminarRecursivo(root.getIzquierda(), temp.getValor()));
             }
         }
+
+        // If the tree had only one node then return
+        if (root == null) {
+            return root;
+        }
+
+        // STEP 2: UPDATE HEIGHT OF THE CURRENT NODE
+        root.setAltura(Math.max(getAlturaNodo(root.getIzquierda()), getAlturaNodo(root.getDerecha())) + 1);
+
+        // STEP 3: GET THE BALANCE FACTOR OF THIS NODE (to check whether
+        // this node became unbalanced)
+        int balance = getBalance(root);
+
+        // If this node becomes unbalanced, then there are 4 cases
+        // Left Left Case
+        if (balance > 1 && getBalance(root.getIzquierda()) >= 0) {
+            return rotacionDerecha(root);
+        }
+
+        // Left Right Case
+        if (balance > 1 && getBalance(root.getIzquierda()) < 0) {
+            root.setIzquierda(rotacionIzquierda(root.getIzquierda()));
+            return rotacionDerecha(root);
+        }
+
+        // Right Right Case
+        if (balance < -1 && getBalance(root.getDerecha()) <= 0) {
+            return rotacionIzquierda(root);
+        }
+
+        // Right Left Case
+        if (balance < -1 && getBalance(root.getDerecha()) > 0) {
+            root.setDerecha(rotacionDerecha(root.getDerecha()));
+            return rotacionIzquierda(root);
+        }
+
+        return root;
     }
 
 }

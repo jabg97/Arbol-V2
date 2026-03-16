@@ -22,8 +22,8 @@ public class Laboratorio2 {
         // TODO code application logic here
 
         try {
-            org.jb2011.lnf.beautyeye.BeautyEyeLNFHelper.launchBeautyEyeLNF();
-            UIManager.put("RootPane.setupButtonVisible", false);
+            //org.jb2011.lnf.beautyeye.BeautyEyeLNFHelper.launchBeautyEyeLNF();
+            //UIManager.put("RootPane.setupButtonVisible", false);
         } catch (Exception error) {
             JOptionPane.showMessageDialog(null, error.getMessage(), "Error", 0);
         }
