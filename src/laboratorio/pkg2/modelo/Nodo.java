@@ -15,9 +15,11 @@ public class Nodo {
     private Nodo derecha;
     private Nodo padre;
     private int valor;
+    private int altura;
 
     public Nodo(int valor) {
         this.valor = valor;
+        this.altura = 1;
     }
 
     public int contar() {
@@ -61,6 +63,14 @@ public class Nodo {
 
     public void setValor(int valor) {
         this.valor = valor;
+    }
+
+    public int getAltura() {
+        return altura;
+    }
+
+    public void setAltura(int altura) {
+        this.altura = altura;
     }
 
 }
